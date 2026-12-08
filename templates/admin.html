@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — Secure File Vault</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>🔐 Secure File Vault — Admin <small>v1</small></h1>
+  <p class="warning"><strong>Defensive use only.</strong> Only store and share files
+  you own or have written permission to share.</p>
+
+  <section class="card">
+    <h2>Stored files</h2>
+    {% if files %}
+    <table>
+      <tr><th>#</th><th>File</th><th>Size</th><th>Uploaded</th><th>Action</th></tr>
+      {% for f in files %}
+      <tr>
+        <td>{{ f.id }}</td><td>{{ f.original_name }}</td><td>{{ f.size }} bytes</td><td>{{ f.uploaded_at }}</td>
+        <td>
+          <form action="{{ url_for('do_delete', file_id=f.id) }}" method="post">
+            <button type="submit" onclick="return confirm('Delete this file and its share links?')">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p>No files stored yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Share links</h2>
+    {% if shares %}
+    <table>
+      <tr><th>File</th><th>Link</th><th>Expires</th><th>Downloads</th><th>Once</th><th>Password</th></tr>
+      {% for s in shares %}
+      <tr>
+        <td>{{ s.original_name }}</td>
+        <td><a href="{{ url_for('download', token=s.token) }}">/s/{{ s.token[:12] }}…</a></td>
+        <td>{{ s.expires_at or 'never' }}</td>
+        <td>{{ s.downloads }}</td>
+        <td>{{ 'yes' if s.download_once else 'no' }}</td>
+        <td>{{ 'yes' if s.password_protected else 'no' }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p>No share links yet.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Download log — who downloaded and when</h2>
+    {% if downloads %}
+    <table>
+      <tr><th>#</th><th>File</th><th>Downloaded at</th><th>From (IP / note)</th></tr>
+      {% for d in downloads %}
+      <tr><td>{{ d.id }}</td><td>{{ d.original_name }}</td><td>{{ d.downloaded_at }}</td><td>{{ d.note }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p>No downloads recorded yet.</p>{% endif %}
+  </section>
+
+  <p><a href="{{ url_for('index') }}">Back to the vault</a></p>
+
+  <footer class="signature"><img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed"><p>BY: KADIM Mohamed</p></footer>
+</main>
+</body>
+</html>

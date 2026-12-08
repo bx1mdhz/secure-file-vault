@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure File Vault</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>🔐 Secure File Vault <small>v1</small></h1>
+  <p class="warning"><strong>Defensive use only.</strong> Only store and share files
+  you own or have written permission to share. Every file is encrypted with
+  its own key, generated at runtime and stored only in the database — never
+  in the file name. Share links can expire, need a password, and work once.</p>
+
+  {% if message %}<p class="message">{{ message }}</p>{% endif %}
+  {% if share_url %}
+  <p class="message"><strong>Your share link:</strong><br>
+  <a href="{{ share_url }}">{{ share_url }}</a><br>
+  <small>Anyone with this link can download the file (until it expires or is used up).</small></p>
+  {% endif %}
+
+  <form action="{{ url_for('do_upload') }}" method="post" enctype="multipart/form-data" class="card">
+    <label>Upload a file (max 50 MB) — it will be encrypted</label>
+    <input type="file" name="file" required>
+    <button type="submit">Upload &amp; encrypt</button>
+  </form>
+
+  {% if files %}
+  <section class="card">
+    <h2>Stored files</h2>
+    <table>
+      <tr><th>#</th><th>File</th><th>Size</th><th>Uploaded</th><th>Share</th></tr>
+      {% for f in files %}
+      <tr>
+        <td>{{ f.id }}</td>
+        <td>{{ f.original_name }}</td>
+        <td>{{ f.size }} bytes</td>
+        <td>{{ f.uploaded_at }}</td>
+        <td>
+          <form action="{{ url_for('do_share') }}" method="post" class="row">
+            <input type="hidden" name="file_id" value="{{ f.id }}">
+            <input type="text" name="days_valid" value="7" size="3" title="Days until the link expires (0 = never)">
+            <input type="text" name="password" placeholder="password (optional)" size="14">
+            <label><input type="checkbox" name="download_once"> once</label>
+            <button type="submit">Create link</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+  {% endif %}
+
+  {% if shares %}
+  <section class="card">
+    <h2>Active share links</h2>
+    <table>
+      <tr><th>File</th><th>Link</th><th>Expires</th><th>Downloads</th><th>Once</th><th>Password</th></tr>
+      {% for s in shares %}
+      <tr>
+        <td>{{ s.original_name }}</td>
+        <td><a href="{{ url_for('download', token=s.token) }}">/s/{{ s.token[:12] }}…</a></td>
+        <td>{{ s.expires_at or 'never' }}</td>
+        <td>{{ s.downloads }}</td>
+        <td>{{ 'yes' if s.download_once else 'no' }}</td>
+        <td>{{ 'yes' if s.password_protected else 'no' }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+  {% endif %}
+
+  <p><a href="{{ url_for('admin') }}">Admin view — who downloaded what and when</a></p>
+
+  <footer class="signature"><img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed"><p>BY: KADIM Mohamed</p></footer>
+</main>
+</body>
+</html>
